@@ -42,17 +42,18 @@ The application separates deterministic data processing/validation (`src/`) from
 
 ## 3. Model Name Used
 
-- Default model: **`llama-3.3-70b-versatile`** (via Groq API)
-- Optional faster model selectable in UI: **`llama-3.1-8b-instant`**
+- Default model: **`openai/gpt-oss-120b`** (via Groq API)
+- Optional selectable models in UI: **`qwen/qwen3.8-27b`**, **`openai/gpt-oss-20b`**
 
 ---
 
 ## 4. Test Results (Pass / Fail) & Prompt Improvement
 
-See [test-log.md](./test-log.md) for the full 12-case test table and prompt change evaluation.
+See [test-log.md](./test-log.md) for the full 12-case live Groq test table, 10-item spot check, and prompt change evaluation.
 
-- **Automated Test Suite (`tests/test_extractor.py`)**: Covers 10+ meeting input scenarios (including relative dates like `"next Friday"`, meetings with no decisions, unlisted owners, invalid CSVs, and malformed JSON responses) using deterministic mocked Groq responses alongside real `pandas` and Python validation checks.
-- **Prompt Improvement & Re-Test**: Updated `extract_action_items_v1.txt` -> `extract_action_items.txt` to constrain owners to `Listed Attendees`, require `YYYY-MM-DD` or `"Not stated"` for relative dates, and return `[]` when no decisions exist. This improved empty-meeting handling and formatting consistency, while Python validation in `src/validators.py` remains essential as the final deterministic safeguard.
+- **Live Groq Run (`openai/gpt-oss-120b`)**: Tested 12 diverse meetings (`MTG-001`, `MTG-002`, `MTG-003`, `MTG-005`, `MTG-006`, `MTG-007`, `MTG-008`, `MTG-012`, `MTG-013`, `MTG-022`, `MTG-026`, `MTG-031`) -> extracted 18 validated action items, 12 3-line summaries, and 16 open questions with `0` errors (**12/12 PASS** on v2 + Python validation).
+- **Automated Unit Suite (`tests/test_extractor.py`)**: **15/15 PASS** covering CSV validation, pandas aggregations/filtering, Python owner/date/JSON validation, prompt scoping, and 10-row pipeline execution.
+- **Prompt Improvement & Re-Test**: On live Groq calls, v1 (`extract_action_items_v1.txt`) guessed wrong calendar dates for relative phrases (e.g., `"next Friday"` -> `"2026-10-07"` on `MTG-002`), returned `null` dates, and assigned an unlisted person (`"Rahul"` on `MTG-026`). Updating to `extract_action_items.txt` fixed those issues and kept relative dates as `"Not stated"`, backed by Python validation in `src/validators.py`.
 
 ---
 
@@ -60,6 +61,7 @@ See [test-log.md](./test-log.md) for the full 12-case test table and prompt chan
 
 - **No guessed owners**: Owners not found in the meeting's `attendees` list (or ambiguous first names) are automatically converted to `Unassigned`.
 - **No fabricated deadlines**: Relative phrases (`next Friday`, `tomorrow`, `end of next week`) and non-dates are marked `Not stated` rather than guessed.
+- **10-item manual check**: Verified 10 extracted items directly against the raw notes in `data/meeting_notes.csv` (see [test-log.md](./test-log.md)).
 - **Synthetic data only**: `data/meeting_notes.csv` uses fictional names and scenarios; no real personal or confidential data is included.
 - **No committed secrets**: `GROQ_API_KEY` is read exclusively from `st.secrets` or `.env` (`.env.example` contains placeholders only; `.env` and `.streamlit/secrets.toml` are gitignored).
 
@@ -81,4 +83,4 @@ python -m unittest discover -s tests -v
 ```
 
 ### Live App Link (Streamlit Community Cloud)
-- **Live Deployment URL**: _Pending deployment — deploy `app.py` to Streamlit Community Cloud and add `GROQ_API_KEY` in App Settings -> Secrets._
+- **Live Deployment URL**: _Pending Streamlit Community Cloud deployment (`Rohaanb7/FSD_Backend-`, branch `main`, main file `app.py`, with `GROQ_API_KEY` in App Secrets)._
