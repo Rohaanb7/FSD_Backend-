@@ -113,5 +113,8 @@ cp .env.example .env
 ## 7. Links & Deployment
 
 - **GitHub Repository**: https://github.com/Rohaanb7/FSD_Backend-.git
-- **Backend Deployment Note**: Deploy this Spring Boot API to a Java/Docker host (e.g., Render or Railway) with `MONGODB_URI`, `JWT_SECRET`, `COOKIE_SECURE=true`, `COOKIE_SAME_SITE=None`, and `FRONTEND_ORIGIN=<your-frontend-origin>`.
+- **Deploy Live on Render (Docker / Blueprint)**:
+  1. In Render (`https://render.com`), choose **New + -> Web Service** (or **Blueprint** using `render.yaml`) and connect `Rohaanb7/FSD_Backend-` (`main` branch, Runtime: **Docker** via `Dockerfile`).
+  2. Set `MONGODB_URI` (MongoDB Atlas connection string, ensuring Network Access allows `0.0.0.0/0`), a private Base64 `JWT_SECRET`, `COOKIE_SECURE=true`, `COOKIE_SAME_SITE=None`, and `FRONTEND_ORIGIN`.
+  3. Once deployed, share `https://<your-service>.onrender.com/swagger-ui.html` (Swagger UI) and `https://<your-service>.onrender.com/api/health`.
 - **Frontend**: Backend-only scope right now; connect any separate frontend (React/Vite/etc.) using the endpoints above and set its URL in `FRONTEND_ORIGIN`.

@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: fsd19-meeting-backend
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: false
+        sync: false
+      - key: JWT_EXPIRATION_MS
+        value: "3600000"
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: COOKIE_SAME_SITE
+        value: "None"
+      - key: FRONTEND_ORIGIN
+        value: "http://localhost:5173"
