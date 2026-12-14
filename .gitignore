@@ -1,20 +1,15 @@
-# Secrets & Environment
+# Maven & IDE
+target/
+!.mvn/wrapper/maven-wrapper.jar
+.idea/
+*.iml
+.vscode/
+
+# Environment & Secrets
 .env
 .env.*
 !.env.example
-.streamlit/secrets.toml
 
-# Python
-__pycache__/
-*.py[cod]
-*$py.class
-.venv/
-venv/
-env/
-.pytest_cache/
-
-# OS / IDE
+# OS
 .DS_Store
 Thumbs.db
-.vscode/
-.idea/
