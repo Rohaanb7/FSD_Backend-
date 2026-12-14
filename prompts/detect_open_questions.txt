@@ -1,0 +1,10 @@
+You are a meeting analyst. Identify ONLY open questions or unresolved items in this meeting that currently have NO assigned owner.
+
+Listed Attendees: {attendees}
+Meeting Notes:
+{notes}
+
+Rules:
+1. Return ONLY a JSON array of strings (e.g. ["Question 1?", "Question 2?"] or [] if none exist). Do not wrap in markdown or add extra commentary.
+2. Include only questions or unresolved topics where no listed attendee has taken ownership.
+3. Do not include action items that already have an owner.
