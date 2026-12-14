@@ -43,7 +43,7 @@ public class SecurityConfig {
     public SecurityConfig(
             JwtAuthenticationFilter jwtFilter,
             @Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver,
-            @Value("${app.cors.allowed-origins:https://meetingproject.streamlit.app,http://localhost:5173,http://localhost:8501}")
+            @Value("${app.cors.allowed-origins:http://localhost:5173,http://localhost:3000}")
             String allowedOriginsRaw) {
         this.jwtFilter = jwtFilter;
         this.exceptionResolver = exceptionResolver;

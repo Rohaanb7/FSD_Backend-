@@ -254,12 +254,12 @@ class Fsd19MeetingBackendMockTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.totalElements").value(1));
 
-        // CORS check for https://meetingproject.streamlit.app
+        // CORS check for allowed frontend origin
         mockMvc.perform(options("/api/auth/login")
-                        .header(HttpHeaders.ORIGIN, "https://meetingproject.streamlit.app")
+                        .header(HttpHeaders.ORIGIN, "http://localhost:5173")
                         .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST"))
                 .andExpect(status().isOk())
-                .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, "https://meetingproject.streamlit.app"))
+                .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, "http://localhost:5173"))
                 .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_CREDENTIALS, "true"));
 
         mockMvc.perform(options("/api/auth/login")

@@ -113,5 +113,5 @@ cp .env.example .env
 ## 7. Links & Deployment
 
 - **GitHub Repository**: https://github.com/Rohaanb7/FSD_Backend-.git
-- **Frontend / Reference Link Provided**: https://meetingproject.streamlit.app/ (pre-configured in `FRONTEND_ORIGIN` / CORS allowed origins)
-- **Backend Deployment Note**: Deploy this Spring Boot API to a Java/Docker host (e.g., Render or Railway) with `MONGODB_URI`, `JWT_SECRET`, `COOKIE_SECURE=true`, `COOKIE_SAME_SITE=None`, and `FRONTEND_ORIGIN=https://meetingproject.streamlit.app`.
+- **Backend Deployment Note**: Deploy this Spring Boot API to a Java/Docker host (e.g., Render or Railway) with `MONGODB_URI`, `JWT_SECRET`, `COOKIE_SECURE=true`, `COOKIE_SAME_SITE=None`, and `FRONTEND_ORIGIN=<your-frontend-origin>`.
+- **Frontend**: Backend-only scope right now; connect any separate frontend (React/Vite/etc.) using the endpoints above and set its URL in `FRONTEND_ORIGIN`.
