@@ -1,86 +1,117 @@
-# Meeting Notes Action Item Extractor (AI-34)
+# FSD-19 — Meeting Scheduling Management System (Backend)
 
-A Streamlit + Groq API + Pandas application that converts raw meeting notes into a validated, filterable action-item tracker with 3-line meeting summaries and ownerless open-question detection.
-
----
-
-## 1. Problem & Dataset Source
-
-Project teams often capture raw meeting notes across teams in unstructured text, making it hard to track who owns what, which deadlines are real dates vs. vague mentions, and which open questions still lack an owner.
-
-- **Dataset file**: `data/meeting_notes.csv`
-- **Source**: Synthetic dataset generated specifically for this assignment (no real personal or confidential data).
-- **Row count**: 32 synthetic meetings (`MTG-001` through `MTG-032`) across 5 teams (`Engineering`, `Product`, `Design`, `Data`, `QA`).
-- **Required columns**: `meeting_id`, `meeting_date`, `team`, `attendees` (semicolon-separated names), `notes`.
+A Spring Boot 3.4.5 + Spring Security 6 + MongoDB backend that enables **ORGANIZER** users to schedule meetings and assign **PARTICIPANT** users while strictly preventing overlapping participant time conflicts.
 
 ---
 
-## 2. Architecture & AI Workflow
+## 1. Project Overview
 
-The application separates deterministic data processing/validation (`src/`) from the Streamlit UI (`app.py`):
+The Meeting Scheduling Management System enforces stateless **JWT authentication via HttpOnly cookies (`accessToken`) + CSRF protection (`X-XSRF-TOKEN`)** (with optional `Authorization: Bearer` fallback), role-based access control, and persistent storage across two MongoDB collections (`users` and `meetings`).
 
-1. **CSV Upload & Pandas Validation (`src/data_handler.py`)**:
-   - Reads uploaded CSV (or bundled `data/meeting_notes.csv`), verifies non-emptiness and required columns, and parses `meeting_date`.
-   - Computes team breakdown (`compute_meetings_per_team`), date/team filters (`filter_meetings`), tracker filters (`filter_action_tracker`), and all counts/totals/averages (`compute_tracker_metrics`) strictly with **pandas**—never via the LLM.
-2. **Scoped Groq API Calls (`src/groq_extractor.py`)**:
-   - Iterates row-by-row and sends **only the columns needed by each prompt** (never pastes the whole CSV into a prompt):
-     - `prompts/extract_action_items.txt` -> uses only `meeting_date`, `attendees`, `notes` -> returns JSON array (`task`, `owner`, `due_date`, `priority`).
-     - `prompts/summarize_meeting.txt` -> uses only `meeting_id`, `meeting_date`, `team`, `notes` -> returns a 3-line summary.
-     - `prompts/detect_open_questions.txt` -> uses only `attendees`, `notes` -> returns JSON array of ownerless open questions.
-3. **Critical Python Validation (`src/validators.py`)**:
-   - `validate_owner()`: Validates extracted owners against semicolon-separated `attendees` (exact match or unambiguous single first-name match); otherwise sets **`Unassigned`**.
-   - `validate_due_date()`: Rejects relative/vague dates (`"next Friday"`, `"tomorrow"`, `"ASAP"`, `"TBD"`) and invalid calendar dates (`"2026-02-30"`), normalizes valid real dates to `YYYY-MM-DD`, and otherwise sets **`Not stated`**.
-   - Catches invalid JSON, empty responses, missing API keys, and Groq API errors with clear UI messages.
-
-### Prompts Used
-- `prompts/extract_action_items_v1.txt` (initial baseline prompt)
-- `prompts/extract_action_items.txt` (refined production prompt)
-- `prompts/summarize_meeting.txt`
-- `prompts/detect_open_questions.txt`
+**Critical Business Rule Enforced:**
+- A participant **cannot** be scheduled for overlapping meetings (`existing.startTime < new.endTime && new.startTime < existing.endTime` on the same `meetingDate`). Any conflicting assignment returns `409 Conflict` with conflict details and rolls back without partial persistence.
 
 ---
 
-## 3. Model Name Used
+## 2. Tech Stack Used
 
-- Default model: **`openai/gpt-oss-120b`** (via Groq API)
-- Optional selectable models in UI: **`qwen/qwen3.8-27b`**, **`openai/gpt-oss-20b`**
-
----
-
-## 4. Test Results (Pass / Fail) & Prompt Improvement
-
-See [test-log.md](./test-log.md) for the full 12-case live Groq test table, 10-item spot check, and prompt change evaluation.
-
-- **Live Groq Run (`openai/gpt-oss-120b`)**: Tested 12 diverse meetings (`MTG-001`, `MTG-002`, `MTG-003`, `MTG-005`, `MTG-006`, `MTG-007`, `MTG-008`, `MTG-012`, `MTG-013`, `MTG-022`, `MTG-026`, `MTG-031`) -> extracted 18 validated action items, 12 3-line summaries, and 16 open questions with `0` errors (**12/12 PASS** on v2 + Python validation).
-- **Automated Unit Suite (`tests/test_extractor.py`)**: **15/15 PASS** covering CSV validation, pandas aggregations/filtering, Python owner/date/JSON validation, prompt scoping, and 10-row pipeline execution.
-- **Prompt Improvement & Re-Test**: On live Groq calls, v1 (`extract_action_items_v1.txt`) guessed wrong calendar dates for relative phrases (e.g., `"next Friday"` -> `"2026-10-07"` on `MTG-002`), returned `null` dates, and assigned an unlisted person (`"Rahul"` on `MTG-026`). Updating to `extract_action_items.txt` fixed those issues and kept relative dates as `"Not stated"`, backed by Python validation in `src/validators.py`.
+- **Language & Framework**: Java 17+, Spring Boot 3.4.5, Spring Web, Spring Validation
+- **Security**: Spring Security 6, JJWT 0.12.6 (HS256), BCrypt password hashing, HttpOnly `accessToken` cookie + `XSRF-TOKEN` / `X-XSRF-TOKEN` CSRF protection
+- **Database**: MongoDB (`users` and `meetings` collections via Spring Data MongoDB)
+- **API Docs**: Springdoc OpenAPI / Swagger UI 2.8.6 (`/swagger-ui.html`, `/v3/api-docs`)
+- **Build & Testing**: Maven Wrapper (`mvnw` / `mvnw.cmd`), JUnit 5 + Spring Boot MockMvc
 
 ---
 
-## 5. Responsible AI Checks
+## 3. User Roles & Permissions
 
-- **No guessed owners**: Owners not found in the meeting's `attendees` list (or ambiguous first names) are automatically converted to `Unassigned`.
-- **No fabricated deadlines**: Relative phrases (`next Friday`, `tomorrow`, `end of next week`) and non-dates are marked `Not stated` rather than guessed.
-- **10-item manual check**: Verified 10 extracted items directly against the raw notes in `data/meeting_notes.csv` (see [test-log.md](./test-log.md)).
-- **Synthetic data only**: `data/meeting_notes.csv` uses fictional names and scenarios; no real personal or confidential data is included.
-- **No committed secrets**: `GROQ_API_KEY` is read exclusively from `st.secrets` or `.env` (`.env.example` contains placeholders only; `.env` and `.streamlit/secrets.toml` are gitignored).
+| Role | Capabilities |
+|---|---|
+| `ORGANIZER` | Register & log in; create meetings with date and time range (`endTime > startTime`); list registered `PARTICIPANT` users; assign or remove participants (conflict-checked); view all scheduled meetings |
+| `PARTICIPANT` | Register & log in; view only meetings they are invited to (`/api/meetings`, `/api/meetings/my`, `/api/meetings/{id}`); blocked (`403 Forbidden`) from organizer actions or uninvited meetings |
 
 ---
 
-## 6. Local Setup & Live App Link
+## 4. API Endpoints
 
-### Run Locally
+All mutating requests (`POST`, `DELETE`) require the `X-XSRF-TOKEN` header matching the `XSRF-TOKEN` cookie from `GET /api/auth/csrf` (handled automatically in Swagger UI).
+
+### Health & CSRF
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| `GET` | `/`, `/api/health` | Public | Service health check |
+| `GET` | `/api/auth/csrf` | Public | Issues `XSRF-TOKEN` cookie and returns `{ headerName, token }` |
+
+### Authentication & Users
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| `POST` | `/api/auth/register` | Public | Register user (`name`, `email`, `password`, `role`: `ORGANIZER` or `PARTICIPANT`) |
+| `POST` | `/api/auth/login` | Public | Authenticate user and set HttpOnly `accessToken` cookie |
+| `POST` | `/api/auth/logout` | Public | Clear `accessToken` cookie (`Max-Age=0`) |
+| `GET` | `/api/users/me` | Authenticated | Fetch authenticated user's profile from MongoDB |
+| `GET` | `/api/users/participants` | `ORGANIZER` | Paginated list of registered `PARTICIPANT` users |
+
+### Meetings & Participant Scheduling
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| `POST` | `/api/meetings` | `ORGANIZER` | Schedule a meeting (`title`, `description`, `meetingDate`, `startTime`, `endTime`, optional `participantIds`) |
+| `GET` | `/api/meetings` | Authenticated | `ORGANIZER`: all meetings; `PARTICIPANT`: only invited meetings |
+| `GET` | `/api/meetings/my` | `PARTICIPANT` | List meetings the authenticated participant is invited to |
+| `GET` | `/api/meetings/{id}` | Authenticated | Get meeting details (`403` if `PARTICIPANT` is not invited) |
+| `POST` | `/api/meetings/{id}/participants` | `ORGANIZER` | Assign participants; rejects overlaps with `409 Conflict` |
+| `DELETE` | `/api/meetings/{id}/participants/{participantId}` | `ORGANIZER` | Remove a participant from a meeting |
+
+---
+
+## 5. Database Schema (MongoDB Collections)
+
+### `users` collection
+| Field | Type | Constraints / Notes |
+|---|---|---|
+| `id` | `String` (`_id`) | Primary key |
+| `name` | `String` | Required |
+| `email` | `String` | `@Indexed(unique = true)` (stored lowercase) |
+| `passwordHash` | `String` | BCrypt hash (never exposed in DTOs) |
+| `role` | `Role` | `ORGANIZER` or `PARTICIPANT` |
+| `active` | `Boolean` | Default `true` |
+| `createdAt`, `updatedAt`, `lastLoginAt` | `Instant` | ISO-8601 timestamps |
+
+### `meetings` collection
+| Field | Type | Constraints / Notes |
+|---|---|---|
+| `id` | `String` (`_id`) | Primary key |
+| `title`, `description` | `String` | Meeting metadata |
+| `meetingDate` | `LocalDate` | Compound-indexed with `startTime`, `endTime` |
+| `startTime`, `endTime` | `LocalTime` | `endTime > startTime` validated |
+| `organizer` | `UserSnapshot` | Embedded `{ userId, name, email }` |
+| `participantIds` | `List<String>` | `@Indexed` for fast overlap and invite queries |
+| `participants` | `List<ParticipantSnapshot>` | Embedded `{ userId, name, email, assignedAt }` |
+| `createdAt`, `updatedAt`, `version` | `Instant`, `Long` | Audit timestamps + `@Version` optimistic lock |
+
+---
+
+## 6. Steps to Run Locally
+
+### Prerequisites
+- JDK 17+ (tested on JDK 24)
+- MongoDB running locally on `27017` (or set `MONGODB_URI` for MongoDB Atlas)
+
+### Configuration & Start
 ```bash
-pip install -r requirements.txt
 cp .env.example .env
-# Add your GROQ_API_KEY inside .env
-streamlit run app.py
+# Edit .env with your MONGODB_URI and a private Base64 JWT_SECRET
+./mvnw.cmd spring-boot:run
 ```
+- Swagger UI: `http://localhost:8080/swagger-ui.html`
+- Run automated tests:
+  ```bash
+  ./mvnw.cmd test
+  ```
 
-### Run Unit Tests
-```bash
-python -m unittest discover -s tests -v
-```
+---
 
-### Live App Link (Streamlit Community Cloud)
-- **Live Deployment URL**: _Pending Streamlit Community Cloud deployment (`Rohaanb7/FSD_Backend-`, branch `main`, main file `app.py`, with `GROQ_API_KEY` in App Secrets)._
+## 7. Links & Deployment
+
+- **GitHub Repository**: https://github.com/Rohaanb7/FSD_Backend-.git
+- **Frontend / Reference Link Provided**: https://meetingproject.streamlit.app/ (pre-configured in `FRONTEND_ORIGIN` / CORS allowed origins)
+- **Backend Deployment Note**: Deploy this Spring Boot API to a Java/Docker host (e.g., Render or Railway) with `MONGODB_URI`, `JWT_SECRET`, `COOKIE_SECURE=true`, `COOKIE_SAME_SITE=None`, and `FRONTEND_ORIGIN=https://meetingproject.streamlit.app`.
