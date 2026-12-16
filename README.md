@@ -112,11 +112,12 @@ cp .env.example .env
 
 ## 7. Links & Deployment
 
-- **GitHub Repository**: https://github.com/Rohaanb7/FSD_Backend-.git
+- **GitHub Repository (Backend)**: https://github.com/Rohaanb7/FSD_Backend-.git
+- **GitHub Repository (Frontend)**: https://github.com/Rohaanb7/FSD_Frontend.git
+- **Live Frontend URL (Vercel)**: https://fsd-frontend-blush.vercel.app/
 - **Live Backend URL (Render)**: https://fsd19-meeting-backend.onrender.com
 - **Live Swagger UI**: https://fsd19-meeting-backend.onrender.com/swagger-ui.html
 - **Health Check**: https://fsd19-meeting-backend.onrender.com/api/health
 - **Deploy Live on Render (Docker / Blueprint)**:
   1. In Render (`https://render.com`), choose **New + -> Web Service** (or **Blueprint** using `render.yaml`) and connect `Rohaanb7/FSD_Backend-` (`main` branch, Runtime: **Docker** via `Dockerfile`).
-  2. Set `MONGODB_URI` (MongoDB Atlas connection string, ensuring Network Access allows `0.0.0.0/0`), a private Base64 `JWT_SECRET`, `COOKIE_SECURE=true`, `COOKIE_SAME_SITE=None`, and `FRONTEND_ORIGIN`.
-- **Frontend**: Backend-only scope right now; connect any separate frontend (React/Vite/etc.) using the endpoints above and set its URL in `FRONTEND_ORIGIN`.
+  2. Set `MONGODB_URI` (MongoDB Atlas connection string, ensuring Network Access allows `0.0.0.0/0`), a private Base64 `JWT_SECRET`, `COOKIE_SECURE=true`, `COOKIE_SAME_SITE=None`, and `FRONTEND_ORIGIN=http://localhost:5173,https://fsd-frontend-blush.vercel.app`.

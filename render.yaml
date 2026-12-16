@@ -17,4 +17,4 @@ services:
       - key: COOKIE_SAME_SITE
         value: "None"
       - key: FRONTEND_ORIGIN
-        value: "http://localhost:5173"
+        value: "http://localhost:5173,https://fsd-frontend-blush.vercel.app"
